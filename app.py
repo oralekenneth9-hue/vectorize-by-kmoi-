@@ -1,20 +1,21 @@
 import os
 
 import requests
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 
 from am_converter import build_project
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 15 * 1024 * 1024  # 15 MB upload limit
+# Vercel limits request bodies to about 4.5 MB, so keep uploads under that.
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
 VECTORIZER_URL = "https://api.vectorizer.ai/api/v1/vectorize"
 ALLOWED_EXT = {"png", "jpg", "jpeg", "webp"}
 
 
-@app.get("/")
-def index():
-    return render_template("index.html")
+@app.errorhandler(413)
+def too_large(e):
+    return jsonify(error="Image is too large. Use a file under 4 MB."), 413
 
 
 @app.post("/convert")
